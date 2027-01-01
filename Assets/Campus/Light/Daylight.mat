@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Daylight
+  m_Shader: {fileID: 4800000, guid: 4679043bab65d864b8ffc85ee514fbc1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Vapour:
+        m_Texture: {fileID: 2800000, guid: a621b09b928f5d16a3bd0c8b57d5f074, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Cover: 0.43
+    m_Colors:
+    - _Mist: {r: 0.814, g: 0.862, b: 0.91, a: 1}
+    - _SunDir: {r: 0.5879037, g: 0.59482276, b: -0.5482291, a: 0}
+    - _Zenith: {r: 0.19599995, g: 0.44199997, b: 0.713, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

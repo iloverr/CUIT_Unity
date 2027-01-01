@@ -1,0 +1,15 @@
+﻿常州信息职业技术大学 · Unity 校园模型
+
+本机双击「打开Unity校园.cmd」，使用 E 盘 Unity 6000.7.1f1 进入校园场景。
+也可以在 Unity Hub 中添加 E:\Unity\Projects\Campus-Unity 文件夹。进入编辑器后选 Campus → Open Campus，或双击 Assets/Scenes/Campus.unity。
+
+在 Hierarchy 展开“常州信息职业技术大学”。建筑、宿舍、食堂、场馆、围栏、绿化、地面和水系按区域分组。选中建筑后把鼠标移到 Scene 窗口，按 F 聚焦。场景采用米制，X 向东，Y 向上，Z 向北。
+点击 Play 进入自由飞行。WASD 移动，鼠标转向，Q/E 降低或升高，左 Shift 加速，Tab 切换光标，Home 返回初始机位。N 切换白天和夜景。夜景默认使用白光，按 L 或在 Tab 菜单点击“窗灯”可将亮窗统一切换为暖黄光，再次切换恢复白光。编辑模型请先停止 Play。
+
+Assets/Campus/Meshes 存放 Unity 原生网格。Materials 和 Textures 存放材质与贴图。Planting 存放逐件铺砖、树池、草丛和其他细节的变换与颜色。它们通过 CampusInstances 在编辑和播放时分批显示，远处省略部分细节。请保留配套脚本和 .meta 文件。
+
+Campus.unitypackage 可导入其他使用内置渲染管线的 Unity 6 工程。导入后打开 Assets/Scenes/Campus.unity。原工程已经包含这些文件，无需重复导入。若目标工程使用 URP 或 HDRP，需要适配着色器。自由飞行使用传统输入系统。
+
+本次导出保留暂停时的全部校园模型。玻璃和湖面使用 Unity 着色器，反射和光照与 Godot 有差异。未迁移 Godot 的地标菜单、步行碰撞和专用反射系统。
+模型布局参考用户提供的实拍、校园图、czcit.online 和 © OpenStreetMap 贡献者（https://www.openstreetmap.org/copyright）。
+
