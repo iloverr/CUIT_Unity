@@ -76,13 +76,13 @@ public static class FlightField {
             // project onto (x,y); z is affine.
             float gx=-nxv/nzv,gy=-nyv/nzv;
             int i0=FloorToInt(Min(ax,Min(bx,cx))),i1=FloorToInt(Max(ax,Max(bx,cx)));
-            int j0=FloorToInt(Min(ay,Min(by,cy))),j1=FloorToInt(Max(ay,Max(by,cy)));
+            int k0=FloorToInt(Min(ay,Min(by,cy))),k1=FloorToInt(Max(ay,Max(by,cy)));
             float dz=(Abs(gx)+Abs(gy))*.5f;
-            for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++){
-                if(!TriSquare(ax,ay,bx,by,cx,cy,i,j))continue;
-                float zc=az+gx*(i+.5f-ax)+gy*(j+.5f-ay);
-                int k0=FloorToInt(zc-dz),k1=FloorToInt(zc+dz);
-                for(int k=k0;k<=k1;k++)Mark(i,j,k);
+            for(int k=k0;k<=k1;k++)for(int i=i0;i<=i1;i++){
+                if(!TriSquare(ax,ay,bx,by,cx,cy,i,k))continue;
+                float zc=az+gx*(i+.5f-ax)+gy*(k+.5f-ay);
+                int j0=FloorToInt(zc-dz),j1=FloorToInt(zc+dz);
+                for(int j=j0;j<=j1;j++)Mark(i,j,k);
             }
         }else if(aax>=aay){
             // project onto (z,y); x is affine.
