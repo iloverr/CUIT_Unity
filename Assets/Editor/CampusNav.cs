@@ -102,11 +102,11 @@ public static partial class CampusBuild {
         }
         if(GameObject.Find(SurveyGroup)){
             float landing=ServiceZ+1.25f;
-            Track(ServiceX,801.25f,0,landing-801.25f);Track(ServiceX,landing,0,803.5f-landing);
-            if(floor.Height(ServiceX,landing)<.56f||floor.Height(ServiceX-2.5f,landing)>-20||
-               floor.Height(ServiceX,ServiceZ+.58f)>-20)
+            Track(AlignedServiceX,801.25f,0,landing-801.25f);Track(AlignedServiceX,landing,0,803.5f-landing);
+            if(floor.Height(AlignedServiceX,landing)<.56f||floor.Height(AlignedServiceX-2.5f,landing)>-20||
+               floor.Height(AlignedServiceX,ServiceZ+.58f)>-20)
                 throw new Exception("Community stair levels");
-            Track(691.6f,798,17.82f,0);Track(709.42f,798,-17.82f,0);tracks+=2;
+            Track(703.6f,798,17.82f,0);Track(721.42f,798,-17.82f,0);tracks+=2;
             tracks+=2;
             for(int i=0;i<2;i++){
                 Track(698,AdditionCenter(i),-5.25f,0);
@@ -185,6 +185,7 @@ public static partial class CampusBuild {
                 Track(1077,762,0,7.75f);Track(744,801.25f,-55,0);tracks+=2;
                 for(int i=0;i<12;i++){
                     var(x,z,_,_)=homes[i];
+                    if(i==8)x=NineGate;
                     int s=CampusRevision.SouthEntrance(i+1)?1:-1;
                     Track(x,z+15*s,0,-3.75f*s);Track(x,z+11.25f*s,0,3.75f*s);
                     if(Abs(floor.Height(x,z+11.25f*s)-.51f)>.002f||floor.Height(x,z+s*10.5f)>-20)

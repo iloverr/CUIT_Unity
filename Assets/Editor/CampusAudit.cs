@@ -39,7 +39,9 @@ public static partial class CampusBuild {
                 glazedBuildings++;
             }
             bool dormVariant=mesh.name==m.id+"_clearEntry" && source.rows.Skip(26).Take(12).Contains(m);
-            bool detailVariant=(m.id=="Site_003" && mesh.name=="Site_003_approach")||
+            bool detailVariant=(m.id=="Building_034"&&mesh.name=="Extended_Building_034_clearEntry")||
+                (m.id=="Building_081"&&mesh.name=="Nine_VergeShrubs")||
+                (m.id=="Site_003" && mesh.name=="Site_003_approach")||
                 (m.id=="Building_034"&&mesh.name==m.id+"_service")||
                 (source.rows.Skip(18).Take(5).Contains(m)&&mesh.name==m.id+"_entry");
             bool south=mesh.name==m.id+"_south" && new[]{4,9,10,11,42,45,68,71,73,75,76,81,394}.Contains(Array.IndexOf(source.rows,m));
@@ -139,7 +141,7 @@ public static partial class CampusBuild {
             throw new InvalidDataException("Unexpected footway width");
         for(int j=1;j<=12;j++){
             string name=$"Home_Bins_{j:D2}";Require(name);
-            Require($"Building_{j+25:D3}_clearEntry");
+            Require(j==9?"Extended_Building_034_clearEntry":$"Building_{j+25:D3}_clearEntry");
             var group=byId[name].Single();
             int sign=j is 9 or 11 or 12?1:-1;
             bool south=j is 3 or 4 or 5 or 6 or 9 or 12;
@@ -148,6 +150,13 @@ public static partial class CampusBuild {
                group.transform.forward.z*(south?1:-1)<.999f)
                 throw new InvalidDataException("Dorm entrance / bins "+j);
         }
+        Require("DormNine_Verge");Require("Extended_Residence_09_Hardware");Require("Extended_Residence_09_Linens");
+        float Front(string id)=>byId[id].Single().GetComponent<MeshRenderer>().bounds.max.x;
+        float Gate(int number)=>byId[$"Home_Bins_{number:D2}"].Single().transform.position.x;
+        float Board(int number)=>campus.Find($"公寓 · 连排展示架/{number} 号公寓 · 东山墙").position.x;
+        if(Mathf.Abs(Front("Building_033_clearEntry")-Front("Extended_Building_034_clearEntry"))>.001f ||
+           Mathf.Abs(Gate(8)-Gate(9))>.001f || Mathf.Abs(Board(8)-Board(9))>.001f)
+            throw new InvalidDataException("Dorm 8/9 alignment");
         var order=CampusViews.MenuOrder;
         if(order.Distinct().Count()!=CampusViews.Points.Length ||
            CampusViews.Points[order[0]].id!="laneEast" || CampusViews.Points.Any(v=>(v.eye-v.target).sqrMagnitude<1))
@@ -250,12 +259,13 @@ public static partial class CampusBuild {
         var line=byId["Heart_Plinth"].Single().transform;
         var facade=byId["Service_Header"].Single().transform;
         var between=line.position-facade.position;
-        // The sculpture retains its original position across the lane. Its
-        // front normal must meet the entrance steps, within their clear width.
+        // Keep the sculpture on its original verge across the lane.
+        // The two fronts now face each other with a lateral offset.
         if(Vector3.Dot(line.forward,facade.forward)>-.999f ||
            Vector3.Dot(line.forward,between)<0 ||
-           Mathf.Abs(Vector3.Dot(facade.right,between))>2.449f*CampusViews.Scale)
-            throw new InvalidDataException("Letters must face the service counter");
+           Mathf.Abs(line.position.x-CampusViews.At(700.5f,812).x)>.01f ||
+           Mathf.Abs(facade.position.x-CampusViews.At(AlignedServiceX,796).x)>.01f)
+            throw new InvalidDataException("Check the service counter and sculpture anchors");
         if(batches.Count(b=>b.distantTop && b.distantTop.vertexCount==4)!=2)
             throw new InvalidDataException("Inactive paving LOD");
         var blocks=batches.Single(b=>b.surface.name=="slab_GPU");

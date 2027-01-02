@@ -115,7 +115,7 @@ public static class DormDisplays {
                 halfSize=new Vector2(pairs*width+.2f,.34f),mm=CampusWalk.Closed});
         }
         Row("8 号公寓 · 东山墙",At(769,829)+Vector3.right*2,90,6,1.50f);
-        Row("9 号公寓 · 东山墙",At(745.5f,787)+Vector3.right*2,90,5,1.60f);
+        Row("9 号公寓 · 东山墙",At(769,787)+Vector3.right*2,90,5,1.60f);
         // Fence at 813, raised footway ends at 811.23. Leave gate apron clear.
         Row("留学生公寓 · 门卫室东侧",At(897,812.25f),0,11,1.60f);
         Row("留学生公寓 · 门禁西侧",At(838.4f,812.25f),0,12,1.55f);

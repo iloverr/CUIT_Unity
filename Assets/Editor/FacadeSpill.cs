@@ -53,7 +53,7 @@ public static partial class CampusBuild {
                     for(int j=0;j<n;j++){
                         var pos=Vector3.Lerp(u,v,(j+.5f)/n);
                         // The service centre foyer already has its own dedicated lighting.
-                        if(id==34 && (pos-CampusViews.At(700.5f,796,2)).sqrMagnitude<89)continue;
+                        if(id==34 && (pos-CampusViews.At(AlignedServiceX,796,2)).sqrMagnitude<89)continue;
                         float variation=.64f+.706f*PerlinNoise(pos.x*.284f+32.2f,pos.z*.284f+44.68f);
                         float flux=variation*energy*width/n*(band==0?1.02f:.819f);
                         map.Lamp(pos+dir*.174f,size,flux,warmth,0,null,dir);

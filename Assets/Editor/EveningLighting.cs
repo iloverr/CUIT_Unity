@@ -142,8 +142,8 @@ public static partial class CampusBuild {
             }
         }
         // Spill from the service counter onto the steps and adjacent paving.
-        map.Lamp(At(ServiceX-1.698f,ServiceZ+.972f,1.917f),1.4f,0,0,.653f,new Color(.069f,.205f,.592f));
-        foreach(float x in new[]{ServiceX-2.8f,ServiceX,ServiceX+2.8f})
+        map.Lamp(At(AlignedServiceX-1.698f,ServiceZ+.972f,1.917f),1.4f,0,0,.653f,new Color(.069f,.205f,.592f));
+        foreach(float x in new[]{AlignedServiceX-2.8f,AlignedServiceX,AlignedServiceX+2.8f})
             map.Lamp(At(x,ServiceZ+2.23f,3.18f),5.22f,.457f,.747f,0);
         for(int j=0;j<5;j++){
             var tip=EastTip(j);
