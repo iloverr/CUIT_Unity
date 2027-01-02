@@ -13,7 +13,7 @@ public static class CuitRelease {
         PlayerSettings.defaultIsNativeResolution=false;
         PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
         const string product="cuit_v0.1.1";
-        var folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../..","Builds",product+suffix));
+        var folder=System.Environment.GetEnvironmentVariable("CUIT_BUILD_DIR")??Path.GetFullPath(Path.Combine(Application.dataPath,"../../..","Builds",product+suffix));
         Directory.CreateDirectory(folder);
         PlayerSettings.productName=product;
         PlayerSettings.bundleVersion="0.1.1";

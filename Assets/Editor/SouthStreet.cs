@@ -30,6 +30,18 @@ public static partial class CampusBuild {
             }
             mesh.vertices=v;
         }
+        public static void PaveSouthLane(GardenMesh g,float left,float right,float edge){
+            float d=SouthWalk.Width;
+            // Keep a single two-metre asphalt ribbon on the fence side.
+            float mid=(right+left)*.5f-800;
+            Block(g,"asphalt",0x53595e,mid,.051f,845-edge-d*.5f,right-left,.120f,d);
+            foreach(float z in new[]{edge-.061f,edge+d+.061f})
+                Block(g,"granite",0xaaa9a1,mid,.065f,845-z,right-left,.158f,.122f);
+            float north=841.41f;
+            Block(g,"concrete",0xc69f6c,mid,.057f,845-(north+edge)*.5f,
+                  right-left,.168f,edge-north);
+        }
+
         void LaySouthWalk(){
             // Remove both categories of old edge slabs before laying the new bed.
             // Site 195 also has a bend at the gym. Preserve its revised return.
@@ -51,22 +63,7 @@ public static partial class CampusBuild {
                     Mesh src=i==297?target.sharedMesh:w.Source(i);
                     CampusCut.Carve(target,src,t,w.Id(i),footprint);
                 }
-                // Keep a single two-metre asphalt ribbon on the fence side.
-                float mid=(right+left)*.5f-800;
-                Block(g,"asphalt",0x53595e,mid,.051f,845-edge-d*.5f,right-left,.120f,d);
-                foreach(float z in new[]{edge-.061f,edge+d+.061f})
-                    Block(g,"granite",0xaaa9a1,mid,.065f,845-z,right-left,.158f,.122f);
-                float north=841.41f;
-                float prev=left;
-                foreach(float x in new[]{630f,680f,728f,867f,925f,948f,976f,1026f,1077f,right+1.1f}){
-                    if(x<left||x>right+1.11f)continue;
-                    float end=x-1.1f;
-                    Block(g,"lawn",0x849f58,(prev+end)*.5f-800,.057f,845-(north+edge)*.5f,
-                          end-prev,.168f,edge-north);
-                    if(x<right)Block(g,"asphalt",0x555b61,x-800,.066f,845-(north+edge)*.5f,
-                          2.2f,.15f,edge-north);
-                    prev=x+1.1f;
-                }
+                PaveSouthLane(g,left,right,edge);
             }
             Run(SouthWalk.West,SouthWalk.PlazaWest,SouthWalk.EdgeWest,new[]{297,302,311,159});
             Run(SouthWalk.PlazaEast,SouthWalk.East,SouthWalk.EdgeEast,new[]{161,316,323,328,336});

@@ -974184,7 +974184,7 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 35b15e2d9d353da43b36ff86c148f203, type: 2}
   - {fileID: 2100000, guid: c580f7e1a8fe7dd4ebd33b815627122e, type: 2}
-  - {fileID: 2100000, guid: c425f5026b04a2f40bdda37079fef6a2, type: 2}
+  - {fileID: 2100000, guid: b6bd12e2984f51c4a9f033be714c6fc5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

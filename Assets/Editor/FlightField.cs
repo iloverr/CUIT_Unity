@@ -200,6 +200,25 @@ public static class FlightField {
         Debug.Log($"FLIGHT_BLOCK z={finalZ:F2} y={p.y:F2} overlap={field.Penetration(p):F1}");
         if(finalZ>462.2f||finalZ<458f)throw new Exception("Aerial camera wall stop wrong "+finalZ);
         if(field.Penetration(p)>.001f)throw new Exception("Camera ended embedded");
+        // A dropped frame must not tunnel through the facade. Keeping forward
+        // pressed while ascending or backing off must not lock the camera.
+        var rush=field.Advance(W(676.5f,5f,445f),Vector3.back*88);
+        if(!field.Fits(rush)||Vector3.Distance(p,rush)>.01f)throw new Exception("High speed wall sweep");
+        var up=field.Advance(p,new Vector3(0,1,-1));
+        var back=field.Advance(p,Vector3.forward*2);
+        if(!field.Fits(up)||up.y<p.y+.98f||back.z<p.z+1.99f)throw new Exception("Wall slide or retreat");
+        var inside=p+Vector3.back*.1f;
+        if(field.Fits(inside)||!field.Fits(field.Advance(inside,Vector3.zero)))throw new Exception("Embedded preset");
+        int contacts=0;
+        for(int i=-12;i<=12;i++){
+            var delta=new Vector3(i*.19f,0,-20);
+            var start=W(676.5f,5f,445f);
+            var stop=field.Advance(start,delta);
+            if(!field.Fits(stop))throw new Exception("Diagonal contact "+i);
+            if((start+delta-stop).sqrMagnitude>.01f)contacts++;
+        }
+        if(contacts<10)throw new Exception("Missing facade collisions");
+        Debug.Log("FLIGHT_SWEEP_OK diagonal contacts="+contacts);
         // Same line above the roof: free flight crosses the building.
         p=W(676.5f,26f,445f);
         for(int k=0;k<80;k++)p=field.Advance(p,new Vector3(0,0,-1.1f));

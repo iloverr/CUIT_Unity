@@ -49,6 +49,7 @@ public sealed class CampusSward : MonoBehaviour {
             var p=new Vector3(col*Step,0,-row*Step);
             if((eye-p).sqrMagnitude>Far*Far)continue;
             var center=world.MultiplyPoint3x4(p);
+            if(SouthWalk.OnConcrete(center))continue;
             bool visible=true;
             for(int j=0;j<6;j++)if(planes[j].GetDistanceToPoint(center)<-.485f){visible=false;break;}
             if(!visible)continue;

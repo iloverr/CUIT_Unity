@@ -8,6 +8,12 @@ public static class SouthWalk {
     public const float LockerWest=945.068f, LockerEast=950.932f;
     public const float Width=2f/CampusViews.Scale, EdgeWest=848.09f, EdgeEast=848.29f;
     public const float Level=.100f;
+    public static bool OnConcrete(Vector3 point){
+        float z=561f-point.z/Scale;
+        if(z<841.1f||z>EdgeEast+.3f)return false;
+        float x=727f+point.x/Scale;
+        return (x>=West&&x<=PlazaWest&&z<=EdgeWest+.3f)||(x>=PlazaEast&&x<=East);
+    }
     public static bool Replaces(Vector3 point,float margin=0){
         if(point.z> -257 || point.z< -261)return false;
         float x=727f+point.x/Scale,z=561f-point.z/Scale;

@@ -17,7 +17,7 @@ public sealed class CampusFlight {
     public const float Radius=.25f;
     public const float HalfHeight=.25f;
     public const float MaxStep=.42f;
-    public const float SubStep=.2f;
+    public const float SubStep=.6f;
 
     readonly float x0,z0,step,y0,ystep;
     readonly int nx,ny,nz,layerBytes;
@@ -54,32 +54,47 @@ public sealed class CampusFlight {
         }
     }
 
-    // Number of set voxels whose cell centre lies inside the camera box at p
-    // (0 = free). Sampling voxel centres keeps a marked surface within half a
-    // voxel of the real geometry instead of expanding every thin fence, gate
-    // edge or railing out to the far face of its cell, which used to wall off
-    // routes that pass close to such objects.
-    public int Overlap(Vector3 p){
+    // Work in cell coordinates (+Z points south). Expand each occupied cell
+    // by the camera box, then clip the whole movement segment against it.
+    Vector3 Grid(Vector3 p)=>new Vector3((727f+p.x/Scale-x0)/step,
+        (p.y-y0)/ystep,(561f-p.z/Scale-z0)/step);
+    Vector3 Extents=>new Vector3(Radius/(step*Scale),HalfHeight/ystep,Radius/(step*Scale));
+
+    static bool Slab(float p,float d,float lo,float hi,int axis,
+                     ref float enter,ref float exit,ref int hit){
+        if(d==0)return p>=lo&&p<=hi;
+        float a=(lo-p)/d,b=(hi-p)/d;
+        if(d<0){float tmp=a;a=b;b=tmp;}
+        if(a>enter){enter=a;hit=axis;}
+        exit=Min(exit,b);
+        return enter<=exit;
+    }
+
+    int Query(Vector3 start,Vector3 end,out float fraction,out int axis){
+        fraction=1;axis=-1;
         if(!ready)return 0;
-        float sx=p.x/Scale+727f,sz=561f-p.z/Scale;
-        float r=Radius/Scale;
-        int i0=Max(0,CeilToInt((sx-r-x0)/step-.5f)),i1=Min(nx-1,FloorToInt((sx+r-x0)/step-.5f));
-        int j0=Max(0,CeilToInt((sz-r-z0)/step-.5f)),j1=Min(ny-1,FloorToInt((sz+r-z0)/step-.5f));
-        int k0=Max(0,CeilToInt((p.y-HalfHeight-y0)/ystep-.5f)),k1=Min(nz-1,FloorToInt((p.y+HalfHeight-y0)/ystep-.5f));
-        if(i0>i1||j0>j1||k0>k1)return 0;
+        var a=Grid(start);var b=Grid(end);var d=b-a;var r=Extents;
+        var lo=Vector3.Min(a,b)-r;var hi=Vector3.Max(a,b)+r;
+        int i0=Max(0,FloorToInt(lo.x)),i1=Min(nx-1,FloorToInt(hi.x));
+        int j0=Max(0,FloorToInt(lo.z)),j1=Min(ny-1,FloorToInt(hi.z));
+        int k0=Max(0,FloorToInt(lo.y)),k1=Min(nz-1,FloorToInt(hi.y));
         int count=0;
-        for(int k=k0;k<=k1;k++){
-            int off=k*layerBytes;
-            for(int j=j0;j<=j1;j++){
-                int baseIdx=j*nx;
-                for(int i=i0;i<=i1;i++){
-                    int idx=baseIdx+i;
-                    if((bits[off+(idx>>3)]&(1<<(idx&7)))!=0)count++;
-                }
-            }
+        for(int k=k0;k<=k1;k++)for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++){
+            int idx=j*nx+i;
+            if((bits[k*layerBytes+(idx>>3)]&(1<<(idx&7)))==0)continue;
+            float enter=float.NegativeInfinity,exit=fraction;
+            int hit=-1;
+            if(!Slab(a.x,d.x,i-r.x,i+1+r.x,0,ref enter,ref exit,ref hit)||
+               !Slab(a.y,d.y,k-r.y,k+1+r.y,1,ref enter,ref exit,ref hit)||
+               !Slab(a.z,d.z,j-r.z,j+1+r.z,2,ref enter,ref exit,ref hit)||exit<0)continue;
+            count++;
+            fraction=Max(0,enter);axis=hit;
         }
         return count;
     }
+
+    public int Overlap(Vector3 p)=>Query(p,p,out _,out _);
+    bool Clear(Vector3 p,Vector3 q)=>Query(p,q,out _,out _)==0;
 
     // Highest occupied voxel top (world metres) in the column under p; for
     // inspection / diagnostics only. Collision itself is Overlap.
@@ -99,55 +114,58 @@ public sealed class CampusFlight {
     public float Penetration(Vector3 p){return Overlap(p);}
     public bool Fits(Vector3 p){return Overlap(p)==0;}
 
-    Vector3 Sub(Vector3 p,Vector3 d){
-        if(d==Vector3.zero)return p;
-        var q=p+d;
-        int op=Overlap(p);
-        if(op>0){
-            // Blocked start (inspection preset inside something): allow moves that
-            // do not increase the overlap, trying the full move first then axes.
-            int oq=Overlap(q);
-            if(oq<=op)return q;
-            int ob=op;
-            if(d.x!=0){var s=p+new Vector3(d.x,0,0);int os=Overlap(s);if(os<=ob){p=s;ob=os;}}
-            if(d.z!=0){var s=p+new Vector3(0,0,d.z);int os=Overlap(s);if(os<=ob){p=s;ob=os;}}
-            if(d.y!=0){var s=p+new Vector3(0,d.y,0);int os=Overlap(s);if(os<=ob){p=s;ob=os;}}
-            return p;
-        }
-        if(Overlap(q)==0)return q;
-        bool horizontal=Abs(d.x)+Abs(d.z)>1e-6f;
-        // Slide along one axis: keep the free axis when a diagonal move clips a wall.
-        if(horizontal){
-            bool fx=false,fz=false;
-            Vector3 sx=p,sy=p;
-            if(d.x!=0){sx=p+new Vector3(d.x,0,0);fx=Overlap(sx)==0;}
-            if(d.z!=0){sy=p+new Vector3(0,0,d.z);fz=Overlap(sy)==0;}
-            if(fx&&fz)return Abs(d.x)>=Abs(d.z)?sx:sy;
-            if(fx)return sx;
-            if(fz)return sy;
-        }
-        // Lip: raise the camera a little at a time (kerbs, steps, low plinths).
-        if(horizontal){
-            for(float lift=.06f;lift<=MaxStep+.0001f;lift+=.06f){
-                var lifted=p+new Vector3(0,lift,0);
-                if(Overlap(lifted)>0)break;
-                var full=q+new Vector3(0,lift,0);
-                if(Overlap(full)==0)return full;
-                if(d.x!=0){var sx=lifted+new Vector3(d.x,0,0);if(Overlap(sx)==0)return sx;}
-                if(d.z!=0){var sz=lifted+new Vector3(0,0,d.z);if(Overlap(sz)==0)return sz;}
+    // Only presets / mode switches can start embedded. Recover once instead
+    // of allowing successive moves through cells with equal overlap counts.
+    public Vector3 SafeStart(Vector3 p){
+        if(Fits(p))return p;
+        for(int ring=1;ring<=16;ring++){
+            for(int y=1;y>=-1;y--)for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
+                if(x==0&&y==0&&z==0)continue;
+                var q=p+new Vector3(x,y,z).normalized*(ring*.125f);
+                if(Fits(q))return q;
             }
+        }
+        // Deep in a solid preset, search vertically as far as the field ceiling.
+        for(float h=p.y+2;h<y0+nz*ystep+HalfHeight;h+=ystep){
+            var q=new Vector3(p.x,h,p.z);
+            if(Fits(q))return q;
+        }
+        return new Vector3(p.x,y0+nz*ystep+HalfHeight+.01f,p.z);
+    }
+
+    Vector3 Slide(Vector3 p,Vector3 d){
+        for(int n=0;n<3;n++){
+            if(Query(p,p+d,out float t,out int axis)==0)return p+d;
+            if(axis<0)return p;
+            // Stop just outside contact. Preserve all motion parallel to it,
+            // including ascent/descent against a facade.
+            float travel=Max(0,t-.001f/Max(.001f,Abs(d[axis])));
+            p+=d*travel;
+            d*=1-travel;
+            if(axis!=1&&d.y==0&&!Clear(p,p-Vector3.up*MaxStep)){
+                var up=p+Vector3.up*MaxStep;
+                if(Clear(p,up)&&Clear(up,up+d)){
+                    var q=up+d;
+                    Query(q,q-Vector3.up*MaxStep,out float drop,out _);
+                    return q-Vector3.up*Max(0,MaxStep*drop-.001f);
+                }
+            }
+            d[axis]=0;
+            if(d.sqrMagnitude<1e-10f)break;
         }
         return p;
     }
 
     public Vector3 Advance(Vector3 from,Vector3 delta){
         if(!ready)return from+delta;
-        float dist=delta.magnitude;
-        if(dist<.00001f)return from;
-        int steps=Max(1,CeilToInt(dist/SubStep));
+        var p=SafeStart(from);
+        int steps=Max(1,CeilToInt(delta.magnitude/SubStep));
         var d=delta/steps;
-        var p=from;
-        for(int k=0;k<steps;k++)p=Sub(p,d);
+        for(int k=0;k<steps;k++){
+            var q=Slide(p,d);
+            if(!Fits(q)||q==p)break;
+            p=q;
+        }
         return p;
     }
 }

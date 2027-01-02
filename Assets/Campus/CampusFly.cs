@@ -71,6 +71,7 @@ public sealed partial class CampusFly : MonoBehaviour {
         else Release();
     }
     void PlaceView(Vector3 p,Quaternion rot,float fov,string title,bool onFoot=false){
+        if(!onFoot&&flightCollision)p=flight.SafeStart(p);
         transform.SetPositionAndRotation(p,rot);
         // Euler conversion is ambiguous for the almost vertical plan views.
         // Recover heading from the horizontal projection and keep it on the next frame.
@@ -82,7 +83,10 @@ public sealed partial class CampusFly : MonoBehaviour {
     }
     void RefreshRange(){
         float y=transform.position.y;
-        eye.nearClipPlane=Clamp(y*.0054f,.06f,2.8f);
+        // Keep even the corners of the near plane inside the collision box at building height.
+        float tan=Tan(eye.fieldOfView*Deg2Rad*.5f);
+        float safe=.23f/Sqrt(1+tan*tan*(1+eye.aspect*eye.aspect));
+        eye.nearClipPlane=Min(Clamp(y*.0054f,.06f,2.8f),safe+Max(0,y-51f)*.01f);
         if(!Application.isPlaying)return;
         float dist=Clamp(210+Max(0,y-10)*1.42f,210,990);
         if(Abs(QualitySettings.shadowDistance-dist)>2)QualitySettings.shadowDistance=dist;
@@ -106,7 +110,10 @@ public sealed partial class CampusFly : MonoBehaviour {
     }
     public void ToggleFlight(){
         var p=transform.position;
-        if(walking){walking=false;eye.fieldOfView=homeFov;return;}
+        if(walking){
+            if(flightCollision)transform.position=flight.SafeStart(p);
+            walking=false;eye.fieldOfView=homeFov;RefreshRange();return;
+        }
         if(terrain!=null&&terrain.Land(p.x/Scale+727,561-p.z/Scale,out var landed))
             PlaceView(landed,Quaternion.Euler(Clamp(pitch,-35,30),yaw,0),68,location,true);
     }
@@ -200,6 +207,25 @@ public sealed partial class CampusFly {
         Label(new Rect(r.x+11,r.y,r.width-18,r.height),title,text,active?jade:Color.white);
         return GUI.Button(r,GUIContent.none,GUIStyle.none);
     }
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+    void DisplayOptions(CuitDisplay display){
+        var sizes=display.Sizes;
+        var selectedSize=sizes[display.Resolution];
+        string desc=$"分辨率    {selectedSize.x} × {selectedSize.y} 全屏";
+        Label(new Rect(25,100,350,28),desc,tiny,jade);
+        float width=372f/sizes.Count;
+        for(int i=0;i<sizes.Count;i++){
+            var size=sizes[i];
+            string label=i==0?"原生":$"{size.y}p";
+            if(Action(new Rect(16+i*width,129,width-3,32),label,i==display.Resolution))
+                display.SetResolution(i);
+        }
+        Label(new Rect(25,166,355,26),"画质    "+display.AntiAliasing,tiny,jade);
+        for(int i=0;i<CuitDisplay.Presets.Length;i++)
+            if(Action(new Rect(16+i*93,194,90,32),CuitDisplay.Presets[i],i==display.Quality))
+                display.SetQuality(i);
+    }
+#endif
     void OnGUI(){
         if(!eye)return;
         if(startTime<0)startTime=Time.realtimeSinceStartup;
@@ -208,7 +234,7 @@ public sealed partial class CampusFly {
         Styles();
         var prior=GUI.matrix;
         float scale=Clamp(Min(Screen.width/1080f,Screen.height/840f),.67f,1.64f);
-        scale=Min(scale,Screen.width/454f,Screen.height/340f);
+        scale=Min(scale,Screen.width/454f,Screen.height/486f);
         if(scale<=.01f)return;
         var width=Screen.width/scale;var height=Screen.height/scale;
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
@@ -245,12 +271,19 @@ public sealed partial class CampusFly {
             if(Action(new Rect(16,57,night?207:372,35),walking?"切换为自由航拍    F":"切换为落地步行    F",true)){
                 SwitchMode();
             }
+            float extra=0;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if(CuitDisplay.Current){
+                DisplayOptions(CuitDisplay.Current);
+                extra=134;
+            }
+#endif
             for(int j=0;j<3;j++) {
-                var rect=new Rect(17+124*j,104,121,36);
+                var rect=new Rect(17+124*j,104+extra,121,36);
                 if(Action(rect,sections[j],category==j)){category=j;scroll=Vector2.zero;revealSelected=false;}
             }
             int count=category==0?Points.Length:category==1?Min(70,landmarks.Length):Max(0,landmarks.Length-70);
-            float listHeight=h-228;
+            float listHeight=Max(1,h-228-extra);
             if(revealSelected){
                 int row=category==0?System.Array.IndexOf(MenuOrder,selected-landmarks.Length):
                     selected-(category==2?70:0);
@@ -259,7 +292,7 @@ public sealed partial class CampusFly {
                 revealSelected=false;
             }
             scroll.y=Clamp(scroll.y,0,Max(0,count*RowHeight-listHeight));
-            scroll=GUI.BeginScrollView(new Rect(17,149,374,listHeight),scroll,new Rect(0,0,350,count*RowHeight),false,false);
+            scroll=GUI.BeginScrollView(new Rect(17,149+extra,374,listHeight),scroll,new Rect(0,0,350,count*RowHeight),false,false);
             int first=Max(0,FloorToInt(scroll.y/RowHeight)),last=Min(count,CeilToInt((scroll.y+listHeight)/RowHeight)+1);
             for(int j=first;j<last;j++){
                 // Show the latest photo locations at the top. Digit keys keep their original poses.
